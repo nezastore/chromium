@@ -2,23 +2,28 @@
 
 # ==========================================================
 # Skrip Auto-Install Chromium via Docker (Multi-OS Support)
+# Repositori Utama: https://github.com/nezastore/chromium
 # Mendukung: Ubuntu, Debian, CentOS, Rocky Linux, AlmaLinux
 # ==========================================================
 
-# Menampilkan Banner Awal
-echo -e "\e[32m"
+# Bersihkan layar sebelum memulai
+clear
+
+# Menampilkan Banner Awal (Bisa Diganti Sesuai Kebutuhan)
+echo -e "\e[36m"
 cat << "EOF"
-__     ______  ____   ____ _   _ ____   ___  __  __ ___ _   _ __  __ 
-\ \   / /  _ \/ ___| / ___| | | |  _ \ / _ \|  \/  |_ _| | | |  \/  |
- \ \ / /| |_) \___ \| |   | |_| | |_) | | | | |\/| || || | | | |\/| |
-  \ V / |  __/ ___) | |___|  _  |  _ <| |_| | |  | || || |_| | |  | |
-   \_/  |_|   |____/ \____|_| |_|_| \_\\___/|_|  |_|___|\___/|_|  |_|
+ _   _ _____ _____    _    ____ _____ ___  ____  _____ 
+| \ | | ____|__  /   / \  / ___|_   _/ _ \|  _ \| ____|
+|  \| |  _|   / /   / _ \ \___ \ | || | | | |_) |  _|  
+| |\  | |___ / /_  / ___ \ ___) || || |_| |  _ <| |___ 
+|_| \_|_____/____|/_/   \_\____/ |_| \___/|_| \_\_____|
+                                                       
 EOF
 echo -e "\e[0m"
 echo -e "\e[34m[INFO]\e[0m Memulai proses instalasi Chromium secara otomatis..."
 sleep 2
 
-# Fungsi untuk memeriksa apakah skrip dijalankan sebagai log root
+# Fungsi untuk memeriksa apakah skrip dijalankan sebagai root
 check_root() {
     if [[ $EUID -ne 0 ]]; then
         echo -e "\e[31m[ERROR]\e[0m Skrip ini harus dijalankan sebagai root (Gunakan 'sudo su')."
@@ -49,7 +54,7 @@ detect_os() {
     echo -e "\e[34m[INFO]\e[0m Mendeteksi OS: \e[33m$OS\e[0m | Package Manager: \e[33m$PKG_MANAGER\e[0m"
 }
 
-# Fungsi untuk menginstal Docker sesuai dengan OS secara silent
+# Fungsi untuk menginstal Docker sesuai dengan OS secara silent (tanpa output berantakan)
 install_docker() {
     echo -e "\e[34m[INFO]\e[0m Menginstal mesin Docker (proses ini memakan waktu beberapa menit)..."
     
@@ -90,7 +95,9 @@ install_docker_compose() {
     fi
 }
 
-# Eksekusi Persiapan
+# ---------------------------- #
+# Eksekusi Persiapan Sistem
+# ---------------------------- #
 check_root
 detect_os
 
@@ -102,18 +109,18 @@ fi
 
 install_docker_compose
 
-# Zona Waktu
+# Sinkronisasi Zona Waktu
 TIMEZONE=$(timedatectl | grep "Time zone" | awk '{print $3}')
 if [ -z "$TIMEZONE" ]; then
     TIMEZONE="Asia/Jakarta"
 fi
 echo -e "\e[34m[INFO]\e[0m Mensinkronkan zona waktu ke: $TIMEZONE"
 
-# Membuat kredenial
+# Membuat kredenial login secara acak
 CUSTOM_USER=$(openssl rand -hex 4)
 PASSWORD=$(openssl rand -hex 12)
 
-# Siapkan Direktori Docker
+# Siapkan Direktori & Konfigurasi Docker
 echo -e "\e[34m[INFO]\e[0m Membuat konfigurasi jaringan dan server Chromium..."
 mkdir -p $HOME/chromium && cd $HOME/chromium
 
@@ -150,34 +157,37 @@ fi
 echo -e "\e[34m[INFO]\e[0m Mengunduh dan menjalankan Chromium secara bersembunyi (Background)..."
 echo -e "\e[33m[WAIT]\e[0m Silakan tunggu, ini membutuhkan waktu beberapa menit tergantung kecepatan internet VPS Anda..."
 
-# Mengeksekusi secara silent agar teks log panjang "[+] Pulling 18/18..." tidak menuh-menuhin layar
+# Mengeksekusi secara silent agar teks log panjang "[+] Pulling 18/18..." tidak memenuhi layar terminal
 docker-compose up -d >/dev/null 2>&1 || { echo -e "\e[31m[ERROR]\e[0m Gagal menjalankan kontainer. Keluar..."; exit 1; }
 
 echo -e "\e[34m[INFO]\e[0m Membersihkan jejak file sementara Docker..."
 docker system prune -f -a >/dev/null 2>&1
 
-# IP & Output
+# Mengambil IP Publik Server
 IPVPS=$(curl -s ifconfig.me)
 
-# --- PANEL HASIL AKHIR (CLEAN OUTPUT) ---
+# -------------------------------------------- #
+# PANEL HASIL AKHIR (CLEAN OUTPUT DASHBOARD)
+# -------------------------------------------- #
 # Mengosongkan layar agar terlihat sangat rapi bagaikan aplikasi profesional
 clear
 
-echo -e "\e[32m"
+echo -e "\e[36m"
 cat << "EOF"
-__     ______  ____   ____ _   _ ____   ___  __  __ ___ _   _ __  __ 
-\ \   / /  _ \/ ___| / ___| | | |  _ \ / _ \|  \/  |_ _| | | |  \/  |
- \ \ / /| |_) \___ \| |   | |_| | |_) | | | | |\/| || || | | | |\/| |
-  \ V / |  __/ ___) | |___|  _  |  _ <| |_| | |  | || || |_| | |  | |
-   \_/  |_|   |____/ \____|_| |_|_| \_\\___/|_|  |_|___|\___/|_|  |_|
+ _   _ _____ _____    _    ____ _____ ___  ____  _____ 
+| \ | | ____|__  /   / \  / ___|_   _/ _ \|  _ \| ____|
+|  \| |  _|   / /   / _ \ \___ \ | || | | | |_) |  _|  
+| |\  | |___ / /_  / ___ \ ___) || || |_| |  _ <| |___ 
+|_| \_|_____/____|/_/   \_\____/ |_| \___/|_| \_\_____|
+                                                       
 EOF
 echo -e "\e[0m"
 
-echo -e "\e[32m=================================================================\e[0m"
-echo -e " \e[1;32m🎉 INSTALASI CHROMIUM VPS BERHASIL! 🎉\e[0m"
-echo -e "\e[32m=================================================================\e[0m"
+echo -e "\e[36m=================================================================\e[0m"
+echo -e " \e[1;36m🎉 INSTALASI CHROMIUM VPS BERHASIL! 🎉\e[0m"
+echo -e "\e[36m=================================================================\e[0m"
 echo -e ""
-echo -e " \e[1;36m🌐 ALAMAT AKSES BROWSER:\e[0m"
+echo -e " \e[1;32m🌐 ALAMAT AKSES BROWSER:\e[0m"
 echo -e "    \e[34mHTTP  👉\e[0m \e[4;37mhttp://${IPVPS}:3010/\e[0m"
 echo -e "    \e[34mHTTPS 👉\e[0m \e[4;37mhttps://${IPVPS}:3011/\e[0m  (Direkomendasikan)"
 echo -e ""
@@ -190,6 +200,6 @@ echo -e " \e[1;31m⚠️  PERHATIAN PENTING: SIMPAN USERNAME & PASSWORD DI ATAS!
 echo -e " Jika jendela ini ditutup, Anda tidak bisa melihatnya lagi."
 echo -e "\e[31m=================================================================\e[0m"
 echo -e ""
-echo -e " \e[1;35m🌟 Didukung Oleh:\e[0m"
-echo -e " 👉 \e[4;35mhttps://t.me/pasarcloud\e[0m 👈"
+echo -e " \e[1;35m🌟 Didukung Oleh NEZASTORE 🌟\e[0m"
+echo -e " 👉 \e[4;35mhttps://github.com/nezastore\e[0m 👈"
 echo -e "\n"
